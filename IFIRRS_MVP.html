@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IFIRRS — Integrated Facility Issue Reporting & Response System</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.383.0/umd/lucide.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Layout ── */
+    header { background: #1e3a5f; color: #fff; position: sticky; top: 0; z-index: 10; }
+    .header-inner { max-width: 1152px; margin: 0 auto; padding: 12px 16px; }
+    .header-inner h1 { font-weight: 700; font-size: 1.125rem; line-height: 1.2; }
+    .header-inner p { font-size: 0.75rem; color: #bfdbfe; line-height: 1.3; }
+    nav { max-width: 1152px; margin: 0 auto; padding: 0 8px; display: flex; gap: 4px; overflow-x: auto; border-top: 1px solid #1e40af; }
+    nav button { display: flex; align-items: center; gap: 6px; padding: 10px 16px; font-size: 0.875rem; font-weight: 500; border: none; background: transparent; color: #bfdbfe; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; transition: color 0.15s; }
+    nav button:hover { color: #fff; }
+    nav button.active { border-bottom-color: #fff; color: #fff; }
+    nav button .badge { background: #ef4444; color: #fff; font-size: 10px; font-weight: 700; border-radius: 9999px; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; margin-left: 4px; }
+    main { flex: 1; }
+    footer { text-align: center; font-size: 0.75rem; color: #94a3b8; padding: 16px; border-top: 1px solid #e2e8f0; margin-top: auto; }
+
+    /* ── Portals ── */
+    .portal { max-width: 672px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+    .portal-wide { max-width: 1024px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+    .portal-xl { max-width: 1152px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+
+    /* ── Typography ── */
+    .heading { font-size: 1.25rem; font-weight: 700; color: #1e293b; }
+    .subheading { font-size: 0.875rem; color: #64748b; margin-top: 4px; }
+    .section-label { font-size: 0.875rem; font-weight: 600; color: #334155; margin-bottom: 6px; display: block; }
+
+    /* ── Card ── */
+    .card { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; }
+    .card-header { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; font-weight: 600; font-size: 0.875rem; color: #334155; display: flex; align-items: center; gap: 6px; }
+
+    /* ── KPI Grid ── */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card { border-radius: 12px; padding: 16px; color: #fff; }
+    .kpi-card p:first-child { font-size: 0.75rem; opacity: 0.8; }
+    .kpi-card p:last-child { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+    .kpi-blue { background: #1e3a5f; }
+    .kpi-red { background: #ef4444; }
+    .kpi-orange { background: #f97316; }
+    .kpi-green { background: #16a34a; }
+
+    /* ── Form ── */
+    .form-card { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+    select, textarea {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 10px 12px; font-size: 0.875rem; outline: none;
+      font-family: inherit; transition: box-shadow 0.15s, border-color 0.15s;
+      background: #fff;
+    }
+    select:focus, textarea:focus { box-shadow: 0 0 0 2px #3b82f6; border-color: #3b82f6; }
+    textarea { resize: none; }
+
+    /* ── Category grid ── */
+    .cat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .cat-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 8px; border: 2px solid #e2e8f0; background: #fff; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .cat-btn:hover { border-color: #94a3b8; }
+    .cat-btn.active { border-color: #2563eb; background: #eff6ff; }
+    .cat-btn .cat-icon { color: #64748b; }
+    .cat-btn.active .cat-icon { color: #2563eb; }
+    .cat-btn span { font-size: 0.7rem; text-align: center; line-height: 1.2; color: #475569; }
+    .cat-btn.active span { color: #1d4ed8; font-weight: 500; }
+
+    /* ── Severity grid ── */
+    .sev-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .sev-btn { padding: 8px 4px; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; border: 2px solid; cursor: pointer; transition: all 0.15s; background: #fff; }
+    .sev-btn.low-idle { color: #16a34a; border-color: #86efac; }
+    .sev-btn.low-active { color: #fff; background: #22c55e; border-color: #22c55e; }
+    .sev-btn.med-idle { color: #d97706; border-color: #fcd34d; }
+    .sev-btn.med-active { color: #fff; background: #f59e0b; border-color: #f59e0b; }
+    .sev-btn.high-idle { color: #ea580c; border-color: #fdba74; }
+    .sev-btn.high-active { color: #fff; background: #f97316; border-color: #f97316; }
+    .sev-btn.emg-idle { color: #dc2626; border-color: #fca5a5; }
+    .sev-btn.emg-active { color: #fff; background: #ef4444; border-color: #ef4444; }
+
+    /* ── Photo Upload ── */
+    .upload-zone {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 8px; border: 2px dashed #93c5fd; background: #eff6ff; border-radius: 8px;
+      padding: 24px; cursor: pointer; transition: background 0.15s;
+      position: relative;
+    }
+    .upload-zone:hover { background: #dbeafe; }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0; cursor: pointer; z-index: 2;
+    }
+    .upload-zone .upload-icon { color: #2563eb; }
+    .upload-zone span { font-size: 0.875rem; color: #1d4ed8; pointer-events: none; }
+    .photo-preview { position: relative; display: inline-block; }
+    .photo-preview img { height: 96px; border-radius: 8px; border: 1px solid #e2e8f0; object-fit: cover; display: block; }
+    .photo-preview .remove-btn {
+      position: absolute; top: -8px; right: -8px;
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 9999px;
+      width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0; font-size: 12px; color: #475569;
+    }
+    .photo-preview .remove-btn:hover { background: #f1f5f9; }
+
+    /* ── Buttons ── */
+    .btn-submit { width: 100%; background: #1e3a5f; color: #fff; font-weight: 600; border: none; border-radius: 9999px; padding: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.875rem; transition: background 0.15s; }
+    .btn-submit:hover { background: #1e40af; }
+    .btn-accept { font-size: 0.75rem; font-weight: 600; background: #1e3a5f; color: #fff; border: none; border-radius: 9999px; padding: 6px 16px; cursor: pointer; transition: background 0.15s; }
+    .btn-accept:hover { background: #1e40af; }
+    .btn-complete { font-size: 0.75rem; font-weight: 600; background: #16a34a; color: #fff; border: none; border-radius: 9999px; padding: 6px 16px; cursor: pointer; transition: background 0.15s; }
+    .btn-complete:hover { background: #15803d; }
+    .btn-mark-read { font-size: 0.75rem; color: #2563eb; background: none; border: none; cursor: pointer; }
+    .btn-mark-read:hover { text-decoration: underline; }
+
+    /* ── Success banner ── */
+    .success-banner { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 16px; display: flex; align-items: flex-start; gap: 12px; }
+    .success-banner .icon { color: #16a34a; flex-shrink: 0; margin-top: 2px; }
+    .success-banner p.title { font-weight: 600; font-size: 0.875rem; color: #14532d; }
+    .success-banner p.sub { font-size: 0.875rem; color: #166534; margin-top: 2px; }
+
+    /* ── Error ── */
+    .form-error { font-size: 0.875rem; color: #dc2626; }
+
+    /* ── Badge ── */
+    .badge { display: inline-flex; align-items: center; font-size: 0.7rem; font-weight: 600; padding: 3px 10px; border-radius: 9999px; border: 1px solid; white-space: nowrap; }
+    .sev-low { background: #dcfce7; color: #15803d; border-color: #86efac; }
+    .sev-medium { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .sev-high { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
+    .sev-emergency { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .sta-open { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .sta-inprogress { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
+    .sta-resolved { background: #dcfce7; color: #15803d; border-color: #86efac; }
+
+    /* ── Ticket row ── */
+    .ticket-row { padding: 12px 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #f1f5f9; }
+    .ticket-row:last-child { border-bottom: none; }
+    .ticket-icon { width: 36px; height: 36px; border-radius: 8px; background: #eff6ff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ticket-icon svg { color: #1d4ed8; }
+    .ticket-info { flex: 1; min-width: 0; }
+    .ticket-info .tid { font-size: 0.875rem; font-weight: 600; color: #1e3a5f; }
+    .ticket-info .tid span { color: #94a3b8; font-weight: 400; }
+    .ticket-info .tdesc { font-size: 0.75rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-select { font-size: 0.75rem; font-weight: 600; border-radius: 9999px; border: 1px solid; padding: 3px 10px; outline: none; cursor: pointer; }
+
+    /* ── Recent tickets ── */
+    .recent-ticket { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .recent-ticket .tid { font-size: 0.875rem; font-weight: 600; color: #1e3a5f; }
+    .recent-ticket .meta { font-size: 0.75rem; color: #64748b; }
+
+    /* ── Grid layouts ── */
+    .grid-2-1 { display: grid; gap: 24px; }
+    @media (min-width: 1024px) { .grid-2-1 { grid-template-columns: 2fr 1fr; } }
+    .grid-3-1 { display: grid; gap: 24px; }
+    @media (min-width: 1024px) { .grid-3-1 { grid-template-columns: 2fr 1fr; } }
+
+    /* ── Notification Panel ── */
+    .notif-panel { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; overflow: hidden; display: flex; flex-direction: column; }
+    .notif-panel .header { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
+    .notif-panel .header span { font-weight: 600; font-size: 0.875rem; color: #334155; display: flex; align-items: center; gap: 6px; }
+    .notif-list { max-height: 320px; overflow-y: auto; }
+    .notif-item { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item.unread { background: #eff6ff; }
+    .notif-item .msg { font-size: 0.75rem; color: #334155; }
+    .notif-item .ts { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+    .notif-empty { padding: 24px 16px; font-size: 0.875rem; color: #94a3b8; text-align: center; }
+
+    /* ── Escalation row ── */
+    .esc-row { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #f1f5f9; }
+    .esc-row:last-child { border-bottom: none; }
+    .esc-row .eid { font-size: 0.875rem; font-weight: 600; color: #b91c1c; }
+    .esc-row .emeta { font-size: 0.75rem; color: #64748b; }
+
+    /* ── Perf row ── */
+    .perf-row { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #f1f5f9; font-size: 0.875rem; }
+    .perf-row:last-child { border-bottom: none; }
+    .perf-row .name { color: #334155; }
+    .perf-row .stat { color: #64748b; text-align: right; }
+
+    /* ── Contractor portal ── */
+    .sp-header { display: flex; flex-direction: column; gap: 12px; }
+    @media (min-width: 640px) { .sp-header { flex-direction: row; align-items: center; justify-content: space-between; } }
+    .sp-select { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; font-size: 0.875rem; font-weight: 500; outline: none; }
+    .sp-select:focus { box-shadow: 0 0 0 2px #3b82f6; border-color: #3b82f6; }
+    .job-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .job-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .job-info { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+    .job-meta .jid { font-size: 0.875rem; font-weight: 600; color: #1e3a5f; }
+    .job-meta .jdesc { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+    .job-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid #f1f5f9; }
+    .completed-label { font-size: 0.75rem; color: #15803d; display: flex; align-items: center; gap: 4px; }
+
+    /* ── FM status select colors ── */
+    .status-open { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+    .status-inprogress { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
+    .status-resolved { background: #dcfce7; color: #15803d; border-color: #86efac; }
+
+    /* Hidden utility */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header>
+  <div class="header-inner">
+    <h1>IFIRRS</h1>
+    <p>Integrated Facility Issue Reporting &amp; Response System</p>
+  </div>
+  <nav id="main-nav">
+    <button class="active" data-tab="tenant" onclick="switchTab('tenant')">
+      <i data-lucide="home" style="width:15px;height:15px;"></i> Tenant Portal
+      <span class="badge hidden" id="badge-tenant"></span>
+    </button>
+    <button data-tab="fm" onclick="switchTab('fm')">
+      <i data-lucide="clipboard-list" style="width:15px;height:15px;"></i> Facility Manager
+      <span class="badge hidden" id="badge-fm"></span>
+    </button>
+    <button data-tab="om" onclick="switchTab('om')">
+      <i data-lucide="building-2" style="width:15px;height:15px;"></i> Operations Manager
+      <span class="badge hidden" id="badge-om"></span>
+    </button>
+    <button data-tab="sp" onclick="switchTab('sp')">
+      <i data-lucide="wrench" style="width:15px;height:15px;"></i> Service Provider
+      <span class="badge hidden" id="badge-sp"></span>
+    </button>
+  </nav>
+</header>
+
+<!-- ── Main ── -->
+<main>
+  <!-- TENANT PORTAL -->
+  <div id="tab-tenant" class="portal">
+    <div>
+      <h2 class="heading">Report a Facility Issue</h2>
+      <p class="subheading">Submit a maintenance request below — the Facility Manager, Operations Manager, and assigned contractor are notified the moment you submit.</p>
+    </div>
+
+    <div id="success-banner" class="success-banner hidden">
+      <div class="icon"><i data-lucide="check-circle-2" style="width:20px;height:20px;"></i></div>
+      <div>
+        <p class="title" id="success-title"></p>
+        <p class="sub" id="success-sub"></p>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <!-- Unit -->
+      <div>
+        <label class="section-label">Unit / Location</label>
+        <select id="form-unit">
+          <option>Unit 1A</option><option>Unit 2A</option><option>Unit 2B</option>
+          <option>Unit 3C</option><option>Unit 4B</option><option>Unit 5A</option>
+          <option>Unit 6C</option><option>Unit 7C</option><option>Unit 8D</option>
+          <option>Lobby</option><option>Car Park</option><option>Gym</option>
+        </select>
+      </div>
+
+      <!-- Category -->
+      <div>
+        <label class="section-label">Category</label>
+        <div class="cat-grid" id="cat-grid">
+          <button class="cat-btn" data-cat="plumbing" onclick="selectCat('plumbing')">
+            <i data-lucide="droplet" class="cat-icon" style="width:20px;height:20px;"></i>
+            <span>Plumbing</span>
+          </button>
+          <button class="cat-btn" data-cat="electrical" onclick="selectCat('electrical')">
+            <i data-lucide="zap" class="cat-icon" style="width:20px;height:20px;"></i>
+            <span>Electrical</span>
+          </button>
+          <button class="cat-btn" data-cat="hvac" onclick="selectCat('hvac')">
+            <i data-lucide="fan" class="cat-icon" style="width:20px;height:20px;"></i>
+            <span>HVAC</span>
+          </button>
+          <button class="cat-btn" data-cat="security" onclick="selectCat('security')">
+            <i data-lucide="shield" class="cat-icon" style="width:20px;height:20px;"></i>
+            <span>Security</span>
+          </button>
+          <button class="cat-btn" data-cat="other" onclick="selectCat('other')">
+            <i data-lucide="more-horizontal" class="cat-icon" style="width:20px;height:20px;"></i>
+            <span>Other</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Severity -->
+      <div>
+        <label class="section-label">Severity</label>
+        <div class="sev-grid">
+          <button class="sev-btn low-idle" data-sev="Low" onclick="selectSev('Low')">Low</button>
+          <button class="sev-btn med-idle" data-sev="Medium" onclick="selectSev('Medium')">Medium</button>
+          <button class="sev-btn high-idle" data-sev="High" onclick="selectSev('High')">High</button>
+          <button class="sev-btn emg-idle" data-sev="Emergency" onclick="selectSev('Emergency')">Emergency</button>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <label class="section-label">Description</label>
+        <textarea id="form-desc" rows="4" placeholder="Describe the issue — what's wrong, where exactly, and since when."></textarea>
+      </div>
+
+      <!-- Photo Upload — FIXED -->
+      <div>
+        <label class="section-label">Attach Photo / Video</label>
+
+        <!-- Upload zone (shown when no photo) -->
+        <div class="upload-zone" id="upload-zone">
+          <i data-lucide="camera" class="upload-icon" style="width:24px;height:24px;"></i>
+          <span>Tap to add photo or video</span>
+          <input
+            type="file"
+            id="photo-input"
+            accept="image/*,video/*"
+            onchange="handlePhotoChange(event)"
+          />
+        </div>
+
+        <!-- Preview (shown after photo selected) -->
+        <div class="photo-preview hidden" id="photo-preview">
+          <img id="photo-img" src="" alt="Attached photo" />
+          <button class="remove-btn" onclick="removePhoto()" title="Remove photo">✕</button>
+        </div>
+      </div>
+
+      <p class="form-error hidden" id="form-error"></p>
+
+      <button class="btn-submit" onclick="submitTicket()">
+        Submit Report <i data-lucide="send" style="width:16px;height:16px;"></i>
+      </button>
+    </div>
+
+    <!-- Recent tickets -->
+    <div>
+      <h3 class="section-label" style="font-size:0.875rem;font-weight:700;color:#334155;margin-bottom:8px;">My Recent Reports</h3>
+      <div id="tenant-tickets" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- FM DASHBOARD -->
+  <div id="tab-fm" class="portal-wide hidden">
+    <div>
+      <h2 class="heading">Facility Manager Dashboard</h2>
+      <p class="subheading">Live view of all reported facility issues across the building.</p>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-blue"><p>Total Issues</p><p id="kpi-total">0</p></div>
+      <div class="kpi-card kpi-red"><p>Open</p><p id="kpi-open">0</p></div>
+      <div class="kpi-card kpi-orange"><p>In Progress</p><p id="kpi-inprogress">0</p></div>
+      <div class="kpi-card kpi-green"><p>Resolved</p><p id="kpi-resolved">0</p></div>
+    </div>
+    <div class="grid-2-1">
+      <div class="card">
+        <div class="card-header">Active Tickets</div>
+        <div id="fm-ticket-list"></div>
+      </div>
+      <div class="notif-panel" id="fm-notif-panel">
+        <div class="header">
+          <span><i data-lucide="bell" style="width:14px;height:14px;"></i> Notifications</span>
+          <button class="btn-mark-read" onclick="markRead('fm')">Mark all read (<span id="fm-unread-count">0</span>)</button>
+        </div>
+        <div class="notif-list" id="fm-notif-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OM VIEW -->
+  <div id="tab-om" class="portal-wide hidden">
+    <div>
+      <h2 class="heading">Operations Manager — Oversight</h2>
+      <p class="subheading">Building-wide visibility, escalation control, and contractor response performance.</p>
+    </div>
+    <div class="grid-2-1">
+      <div style="display:flex;flex-direction:column;gap:24px;">
+        <div class="card">
+          <div class="card-header" style="color:#b91c1c;">
+            <i data-lucide="alert-triangle" style="width:14px;height:14px;color:#ef4444;"></i>
+            Escalations — Open beyond 2 hours
+          </div>
+          <div id="om-escalations"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">Contractor Response Performance</div>
+          <div id="om-perf"></div>
+        </div>
+      </div>
+      <div class="notif-panel">
+        <div class="header">
+          <span><i data-lucide="bell" style="width:14px;height:14px;"></i> Notifications</span>
+          <button class="btn-mark-read" onclick="markRead('om')">Mark all read (<span id="om-unread-count">0</span>)</button>
+        </div>
+        <div class="notif-list" id="om-notif-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SERVICE PROVIDER PORTAL -->
+  <div id="tab-sp" class="portal-wide hidden">
+    <div class="sp-header">
+      <div>
+        <h2 class="heading">Service Provider Portal</h2>
+        <p class="subheading">View and respond to job assignments.</p>
+      </div>
+      <select class="sp-select" id="sp-contractor-select" onchange="renderSP()">
+        <option value="AquaFix Ltd">AquaFix Ltd</option>
+        <option value="PowerElite">PowerElite</option>
+        <option value="CoolTech NG">CoolTech NG</option>
+        <option value="SecurePro">SecurePro</option>
+        <option value="General Maintenance">General Maintenance</option>
+      </select>
+    </div>
+    <div class="grid-2-1">
+      <div id="sp-job-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div class="notif-panel">
+        <div class="header">
+          <span><i data-lucide="bell" style="width:14px;height:14px;"></i> Job Alerts</span>
+          <button class="btn-mark-read" onclick="markReadContractor()">Mark all read (<span id="sp-unread-count">0</span>)</button>
+        </div>
+        <div class="notif-list" id="sp-notif-list"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>IFIRRS MVP — minimalistic build addressing the core communication bottleneck (Phase 4: System Implementation)</footer>
+
+<script>
+// ──────────────────────────────────────────────────────────────────
+// Reference data
+// ──────────────────────────────────────────────────────────────────
+const CATEGORIES = [
+  { id: 'plumbing',   label: 'Plumbing',   icon: 'droplet',        contractor: 'AquaFix Ltd' },
+  { id: 'electrical', label: 'Electrical', icon: 'zap',            contractor: 'PowerElite' },
+  { id: 'hvac',       label: 'HVAC',       icon: 'fan',            contractor: 'CoolTech NG' },
+  { id: 'security',   label: 'Security',   icon: 'shield',         contractor: 'SecurePro' },
+  { id: 'other',      label: 'Other',      icon: 'more-horizontal',contractor: 'General Maintenance' },
+];
+
+const SEV_CLASS = {
+  Low:       { idle: 'low-idle',  active: 'low-active'  },
+  Medium:    { idle: 'med-idle',  active: 'med-active'  },
+  High:      { idle: 'high-idle', active: 'high-active' },
+  Emergency: { idle: 'emg-idle',  active: 'emg-active'  },
+};
+
+const SEVERITY_BADGE = {
+  Low:       'sev-low',
+  Medium:    'sev-medium',
+  High:      'sev-high',
+  Emergency: 'sev-emergency',
+};
+
+const STATUS_BADGE = {
+  'Open':        'sta-open',
+  'In Progress': 'sta-inprogress',
+  'Resolved':    'sta-resolved',
+};
+
+const STATUS_SELECT_CLASS = {
+  'Open':        'status-open',
+  'In Progress': 'status-inprogress',
+  'Resolved':    'status-resolved',
+};
+
+const ESCALATION_MS = 2 * 60 * 60 * 1000;
+const NOW = Date.now();
+
+// ──────────────────────────────────────────────────────────────────
+// App state
+// ──────────────────────────────────────────────────────────────────
+let tickets = [
+  { id: '#TKT-001', unit: 'Unit 4B',  category: 'plumbing',   severity: 'High',      description: 'Kitchen sink pipe leaking continuously since this morning.', photoUrl: null, status: 'In Progress', createdAt: NOW - 2*3600000,  acceptedAt: NOW - 1.8*3600000, resolvedAt: null },
+  { id: '#TKT-002', unit: 'Lobby',    category: 'electrical', severity: 'Emergency', description: 'Main lobby lighting circuit tripped — area in darkness.',    photoUrl: null, status: 'Open',        createdAt: NOW - 3*3600000,  acceptedAt: null,             resolvedAt: null },
+  { id: '#TKT-003', unit: 'Unit 2A',  category: 'hvac',       severity: 'Medium',    description: 'Air conditioning unit producing unusual rattling noise.',    photoUrl: null, status: 'Resolved',    createdAt: NOW - 26*3600000, acceptedAt: NOW - 25*3600000, resolvedAt: NOW - 20*3600000 },
+  { id: '#TKT-004', unit: 'Car Park', category: 'security',   severity: 'Low',       description: 'CCTV camera at the rear gate appears misaligned.',           photoUrl: null, status: 'Open',        createdAt: NOW - 30*60000,   acceptedAt: null,             resolvedAt: null },
+  { id: '#TKT-005', unit: 'Unit 7C',  category: 'plumbing',   severity: 'High',      description: 'Recurring blockage in bathroom drain, water draining slowly.',photoUrl: null, status: 'In Progress', createdAt: NOW - 3600000,    acceptedAt: NOW - 55*60000,   resolvedAt: null },
+];
+
+let notifications = [];
+let counter = 6;
+let activeTab = 'tenant';
+
+// Form state
+let form = { unit: 'Unit 1A', category: '', severity: '', description: '', photoUrl: null, photoObjectUrl: null };
+
+// ──────────────────────────────────────────────────────────────────
+// Helpers
+// ──────────────────────────────────────────────────────────────────
+function catById(id) {
+  return CATEGORIES.find(c => c.id === id) || CATEGORIES[CATEGORIES.length - 1];
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ${mins % 60}m ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function formatDuration(ms) {
+  const secs = Math.round(ms / 1000);
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  return `${mins}m ${secs % 60}s`;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function svgIcon(name, size=16) {
+  return `<i data-lucide="${name}" style="width:${size}px;height:${size}px;display:inline-block;vertical-align:middle;"></i>`;
+}
+
+function pushNotification(recipient, message, ticketId) {
+  notifications.unshift({
+    id: `N-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,
+    recipient, message, ticketId,
+    timestamp: Date.now(),
+    read: false,
+  });
+}
+
+function unreadCount(recipients) {
+  return notifications.filter(n => recipients.includes(n.recipient) && !n.read).length;
+}
+
+function allContractors() {
+  return CATEGORIES.map(c => c.contractor);
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Tab switching
+// ──────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('#main-nav button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  ['tenant','fm','om','sp'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+  });
+  renderAll();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Form interactions
+// ──────────────────────────────────────────────────────────────────
+function selectCat(catId) {
+  form.category = catId;
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === catId);
+  });
+}
+
+function selectSev(sevId) {
+  form.severity = sevId;
+  document.querySelectorAll('.sev-btn').forEach(b => {
+    const map = { Low:'low', Medium:'med', High:'high', Emergency:'emg' };
+    const prefix = map[b.dataset.sev];
+    const isActive = b.dataset.sev === sevId;
+    b.className = `sev-btn ${prefix}-${isActive ? 'active' : 'idle'}`;
+  });
+}
+
+// ── Photo upload — FIXED ──
+// The fix: use a real <input type="file"> with onchange, call
+// URL.createObjectURL() to get a local blob URL, store it in state,
+// and show the preview <img>. Revoking the previous object URL
+// prevents memory leaks when the user swaps photos.
+function handlePhotoChange(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  // Revoke any previous object URL to free memory
+  if (form.photoObjectUrl) {
+    URL.revokeObjectURL(form.photoObjectUrl);
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  form.photoObjectUrl = objectUrl;
+  form.photoUrl = objectUrl;
+
+  // Show preview, hide upload zone
+  const img = document.getElementById('photo-img');
+  img.src = objectUrl;
+  document.getElementById('upload-zone').classList.add('hidden');
+  document.getElementById('photo-preview').classList.remove('hidden');
+
+  // Re-init lucide for any new icons
+  if (window.lucide) lucide.createIcons();
+}
+
+function removePhoto() {
+  if (form.photoObjectUrl) {
+    URL.revokeObjectURL(form.photoObjectUrl);
+  }
+  form.photoUrl = null;
+  form.photoObjectUrl = null;
+
+  // Reset the file input so the same file can be re-selected
+  const input = document.getElementById('photo-input');
+  input.value = '';
+
+  document.getElementById('upload-zone').classList.remove('hidden');
+  document.getElementById('photo-preview').classList.add('hidden');
+  document.getElementById('photo-img').src = '';
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Submit ticket
+// ──────────────────────────────────────────────────────────────────
+function submitTicket() {
+  const unit = document.getElementById('form-unit').value;
+  const description = document.getElementById('form-desc').value.trim();
+  const errEl = document.getElementById('form-error');
+
+  if (!form.category || !form.severity || !description) {
+    errEl.textContent = 'Please complete category, severity, and description before submitting.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+
+  const cat = catById(form.category);
+  const id = `#TKT-${String(counter).padStart(3,'0')}`;
+  counter++;
+
+  const ticket = {
+    id, unit,
+    category: form.category,
+    severity: form.severity,
+    description,
+    photoUrl: form.photoUrl,
+    status: 'Open',
+    createdAt: Date.now(),
+    acceptedAt: null,
+    resolvedAt: null,
+  };
+
+  tickets.unshift(ticket);
+
+  // Parallel multi-stakeholder notification
+  pushNotification('fm', `New ${form.severity} priority ${cat.label} issue reported — ${unit} (${id})`, id);
+  pushNotification('om', `New ${form.severity} priority ${cat.label} issue reported — ${unit} (${id})`, id);
+  pushNotification(cat.contractor, `Job assignment: ${cat.label} issue at ${unit} — ${form.severity} priority (${id})`, id);
+
+  // Show success
+  document.getElementById('success-title').textContent = `Report ${id} submitted successfully.`;
+  document.getElementById('success-sub').textContent = `Facility Manager, Operations Manager, and ${cat.contractor} have been notified instantly.`;
+  const banner = document.getElementById('success-banner');
+  banner.classList.remove('hidden');
+  setTimeout(() => banner.classList.add('hidden'), 6000);
+
+  // Reset form
+  form = { unit: 'Unit 1A', category: '', severity: '', description: '', photoUrl: null, photoObjectUrl: null };
+  document.getElementById('form-unit').value = 'Unit 1A';
+  document.getElementById('form-desc').value = '';
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.sev-btn').forEach(b => {
+    const map = { Low:'low', Medium:'med', High:'high', Emergency:'emg' };
+    const prefix = map[b.dataset.sev];
+    b.className = `sev-btn ${prefix}-idle`;
+  });
+  removePhoto();
+
+  renderAll();
+  if (window.lucide) lucide.createIcons();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Update ticket status
+// ──────────────────────────────────────────────────────────────────
+function updateStatus(ticketId, newStatus, actor) {
+  tickets = tickets.map(t => {
+    if (t.id !== ticketId) return t;
+    const updated = { ...t, status: newStatus };
+    if (newStatus === 'In Progress' && !t.acceptedAt) updated.acceptedAt = Date.now();
+    if (newStatus === 'Resolved') updated.resolvedAt = Date.now();
+    return updated;
+  });
+
+  if (newStatus === 'In Progress') {
+    pushNotification('fm',     `${ticketId} accepted by ${actor} — now In Progress`, ticketId);
+    pushNotification('om',     `${ticketId} accepted by ${actor} — now In Progress`, ticketId);
+    pushNotification('tenant', `Your report ${ticketId} is now In Progress`, ticketId);
+  } else if (newStatus === 'Resolved') {
+    pushNotification('fm',     `${ticketId} marked Resolved by ${actor}`, ticketId);
+    pushNotification('om',     `${ticketId} marked Resolved by ${actor}`, ticketId);
+    pushNotification('tenant', `Your report ${ticketId} has been Resolved. Thank you!`, ticketId);
+  } else if (newStatus === 'Open') {
+    pushNotification('fm', `${ticketId} reopened by ${actor}`, ticketId);
+  }
+
+  renderAll();
+  if (window.lucide) lucide.createIcons();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Mark notifications read
+// ──────────────────────────────────────────────────────────────────
+function markRead(recipient) {
+  notifications = notifications.map(n => n.recipient === recipient ? { ...n, read: true } : n);
+  renderAll();
+  if (window.lucide) lucide.createIcons();
+}
+
+function markReadContractor() {
+  const contractor = document.getElementById('sp-contractor-select').value;
+  notifications = notifications.map(n => n.recipient === contractor ? { ...n, read: true } : n);
+  renderAll();
+  if (window.lucide) lucide.createIcons();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Render: Nav badges
+// ──────────────────────────────────────────────────────────────────
+function renderBadges() {
+  const tabRecipients = {
+    tenant: ['tenant'],
+    fm:     ['fm'],
+    om:     ['om'],
+    sp:     allContractors(),
+  };
+  Object.entries(tabRecipients).forEach(([tab, recipients]) => {
+    const count = unreadCount(recipients);
+    const badge = document.getElementById(`badge-${tab}`);
+    if (count > 0) {
+      badge.textContent = count;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Render: Tenant Portal
+// ──────────────────────────────────────────────────────────────────
+function renderTenant() {
+  const container = document.getElementById('tenant-tickets');
+  const recent = tickets.slice(0, 5);
+  container.innerHTML = recent.map(t => `
+    <div class="recent-ticket">
+      <div>
+        <p class="tid">${escHtml(t.id)}</p>
+        <p class="meta">${escHtml(t.unit)} · ${escHtml(catById(t.category).label)}</p>
+      </div>
+      <span class="badge ${STATUS_BADGE[t.status]}">${escHtml(t.status)}</span>
+    </div>
+  `).join('');
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Render: FM Dashboard
+// ──────────────────────────────────────────────────────────────────
+function renderFM() {
+  // KPIs
+  document.getElementById('kpi-total').textContent     = tickets.length;
+  document.getElementById('kpi-open').textContent      = tickets.filter(t => t.status === 'Open').length;
+  document.getElementById('kpi-inprogress').textContent = tickets.filter(t => t.status === 'In Progress').length;
+  document.getElementById('kpi-resolved').textContent  = tickets.filter(t => t.status === 'Resolved').length;
+
+  // Ticket list
+  const list = document.getElementById('fm-ticket-list');
+  list.innerHTML = tickets.map(t => {
+    const cat = catById(t.category);
+    return `
+      <div class="ticket-row">
+        <div class="ticket-icon">
+          <i data-lucide="${cat.icon}" style="width:16px;height:16px;color:#1d4ed8;"></i>
+        </div>
+        <div class="ticket-info">
+          <p class="tid">${escHtml(t.id)} <span>· ${escHtml(t.unit)}</span></p>
+          <p class="tdesc">${escHtml(t.description)}</p>
+        </div>
+        <span class="badge ${SEVERITY_BADGE[t.severity]}">${escHtml(t.severity.toUpperCase())}</span>
+        <select
+          class="status-select ${STATUS_SELECT_CLASS[t.status]}"
+          onchange="updateStatus('${escHtml(t.id)}', this.value, 'Facility Manager')"
+        >
+          <option ${t.status==='Open'?'selected':''}>Open</option>
+          <option ${t.status==='In Progress'?'selected':''}>In Progress</option>
+          <option ${t.status==='Resolved'?'selected':''}>Resolved</option>
+        </select>
+      </div>
+    `;
+  }).join('');
+
+  // Notifications
+  renderNotifPanel('fm', 'fm-notif-list', 'fm-unread-count');
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Render: OM View
+// ──────────────────────────────────────────────────────────────────
+function renderOM() {
+  // Escalations
+  const escalations = tickets.filter(t => t.status === 'Open' && (Date.now() - t.createdAt) > ESCALATION_MS);
+  const escContainer = document.getElementById('om-escalations');
+  if (escalations.length === 0) {
+    escContainer.innerHTML = '<p class="notif-empty">No escalations — all open tickets are within the response window.</p>';
+  } else {
+    escContainer.innerHTML = escalations.map(t => `
+      <div class="esc-row">
+        <div>
+          <p class="eid">${escHtml(t.id)} · ${escHtml(t.unit)}</p>
+          <p class="emeta">${escHtml(catById(t.category).label)} — open ${timeAgo(t.createdAt)}</p>
+        </div>
+        <span class="badge ${SEVERITY_BADGE[t.severity]}">${escHtml(t.severity.toUpperCase())}</span>
+      </div>
+    `).join('');
+  }
+
+  // Performance
+  const perfContainer = document.getElementById('om-perf');
+  perfContainer.innerHTML = CATEGORIES.map(cat => {
+    const catTickets = tickets.filter(t => t.category === cat.id && t.acceptedAt);
+    const avgMs = catTickets.length
+      ? catTickets.reduce((s, t) => s + (t.acceptedAt - t.createdAt), 0) / catTickets.length
+      : null;
+    const stat = avgMs !== null
+      ? `Avg. response ${formatDuration(avgMs)} (${catTickets.length} job${catTickets.length===1?'':'s'})`
+      : 'No jobs accepted yet';
+    return `
+      <div class="perf-row">
+        <span class="name">${escHtml(cat.contractor)}</span>
+        <span class="stat">${escHtml(stat)}</span>
+      </div>
+    `;
+  }).join('');
+
+  renderNotifPanel('om', 'om-notif-list', 'om-unread-count');
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Render: Service Provider
+// ──────────────────────────────────────────────────────────────────
+function renderSP() {
+  const contractor = document.getElementById('sp-contractor-select').value;
+  const myJobs = tickets.filter(t => catById(t.category).contractor === contractor);
+  const jobList = document.getElementById('sp-job-list');
+
+  if (myJobs.length === 0) {
+    jobList.innerHTML = `<p class="notif-empty" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:24px;">No jobs currently assigned to ${escHtml(contractor)}.</p>`;
+  } else {
+    jobList.innerHTML = myJobs.map(t => {
+      const cat = catById(t.category);
+      const actionBtn = t.status === 'Open'
+        ? `<button class="btn-accept" onclick="updateStatus('${escHtml(t.id)}','In Progress','${escHtml(contractor)}')">Accept Job</button>`
+        : t.status === 'In Progress'
+        ? `<button class="btn-complete" onclick="updateStatus('${escHtml(t.id)}','Resolved','${escHtml(contractor)}')">Mark Complete</button>`
+        : `<span class="completed-label"><i data-lucide="check-circle-2" style="width:14px;height:14px;"></i> Completed ${t.resolvedAt ? timeAgo(t.resolvedAt) : ''}</span>`;
+      return `
+        <div class="job-card">
+          <div class="job-top">
+            <div class="job-info">
+              <div class="ticket-icon" style="margin-top:2px;">
+                <i data-lucide="${cat.icon}" style="width:16px;height:16px;color:#1d4ed8;"></i>
+              </div>
+              <div class="job-meta">
+                <p class="jid">${escHtml(t.id)} · ${escHtml(t.unit)}</p>
+                <p class="jdesc">${escHtml(t.description)}</p>
+              </div>
+            </div>
+            <span class="badge ${SEVERITY_BADGE[t.severity]}">${escHtml(t.severity.toUpperCase())}</span>
+          </div>
+          <div class="job-footer">
+            <span class="badge ${STATUS_BADGE[t.status]}">${escHtml(t.status)}</span>
+            ${actionBtn}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // SP notifications
+  const spNotifs = notifications.filter(n => n.recipient === contractor);
+  const unread = spNotifs.filter(n => !n.read).length;
+  document.getElementById('sp-unread-count').textContent = unread;
+  const spList = document.getElementById('sp-notif-list');
+  if (spNotifs.length === 0) {
+    spList.innerHTML = '<p class="notif-empty">No notifications yet.</p>';
+  } else {
+    spList.innerHTML = spNotifs.map(n => `
+      <div class="notif-item ${n.read ? '' : 'unread'}">
+        <p class="msg">${escHtml(n.message)}</p>
+        <p class="ts">${timeAgo(n.timestamp)}</p>
+      </div>
+    `).join('');
+  }
+
+  // badge
+  const spBadge = unreadCount(allContractors());
+  const badge = document.getElementById('badge-sp');
+  badge.textContent = spBadge;
+  badge.classList.toggle('hidden', spBadge === 0);
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Render: Notification Panel helper
+// ──────────────────────────────────────────────────────────────────
+function renderNotifPanel(recipient, listId, countId) {
+  const notifs = notifications.filter(n => n.recipient === recipient);
+  const unread = notifs.filter(n => !n.read).length;
+  document.getElementById(countId).textContent = unread;
+  const list = document.getElementById(listId);
+  if (notifs.length === 0) {
+    list.innerHTML = '<p class="notif-empty">No notifications yet — submit a report from the Tenant Portal to see real-time alerts appear here.</p>';
+  } else {
+    list.innerHTML = notifs.map(n => `
+      <div class="notif-item ${n.read ? '' : 'unread'}">
+        <p class="msg">${escHtml(n.message)}</p>
+        <p class="ts">${timeAgo(n.timestamp)}</p>
+      </div>
+    `).join('');
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────
+// Render all
+// ──────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderBadges();
+  renderTenant();
+  renderFM();
+  renderOM();
+  renderSP();
+  if (window.lucide) lucide.createIcons();
+}
+
+// ── Init ──
+document.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>
